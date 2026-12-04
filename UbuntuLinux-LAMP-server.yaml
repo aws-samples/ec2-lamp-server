@@ -271,32 +271,53 @@ Parameters:
     Type: String
     Description: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html"
     AllowedValues:
-      - ELBSecurityPolicy-TLS13-1-3-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-3-CNSA2-INTEROP1-FIPS-PQ-2026-07
+      - ELBSecurityPolicy-TLS13-1-2-CNSA2-INTEROP2-FIPS-PQ-2026-07
+      - ELBSecurityPolicy-TLS13-1-3-RFC9151-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-RFC9151-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-Ext0-RFC9151-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-RFC9151-INTEROP1-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-RFC9151-INTEROP2-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-RFC9151-INTEROP3-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-RFC9151-INTEROP4-FIPS-2023-07
       - ELBSecurityPolicy-TLS13-1-3-2021-06
-      - ELBSecurityPolicy-TLS13-1-2-Res-FIPS-2023-04
-      - ELBSecurityPolicy-TLS13-1-2-Res-2021-06
-      - ELBSecurityPolicy-TLS13-1-2-FIPS-2023-04
-      - ELBSecurityPolicy-TLS13-1-2-Ext2-FIPS-2023-04
-      - ELBSecurityPolicy-TLS13-1-2-Ext2-2021-06
-      - ELBSecurityPolicy-TLS13-1-2-Ext1-FIPS-2023-04
-      - ELBSecurityPolicy-TLS13-1-2-Ext1-2021-06
-      - ELBSecurityPolicy-TLS13-1-2-Ext0-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-3-PQ-2025-09
       - ELBSecurityPolicy-TLS13-1-2-2021-06
-      - ELBSecurityPolicy-TLS13-1-1-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Res-2021-06
+      - ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Ext2-2021-06
+      - ELBSecurityPolicy-TLS13-1-2-Ext2-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Ext1-2021-06
+      - ELBSecurityPolicy-TLS13-1-2-Ext1-PQ-2025-09
       - ELBSecurityPolicy-TLS13-1-1-2021-06
-      - ELBSecurityPolicy-TLS13-1-0-FIPS-2023-04
       - ELBSecurityPolicy-TLS13-1-0-2021-06
+      - ELBSecurityPolicy-TLS13-1-0-PQ-2025-09
       - ELBSecurityPolicy-TLS-1-2-Ext-2018-06
       - ELBSecurityPolicy-TLS-1-2-2017-01
       - ELBSecurityPolicy-TLS-1-1-2017-01
-      - ELBSecurityPolicy-TLS-1-0-2015-04
-      - ELBSecurityPolicy-FS-2018-06
+      - ELBSecurityPolicy-2016-08
       - ELBSecurityPolicy-FS-1-2-Res-2020-10
       - ELBSecurityPolicy-FS-1-2-Res-2019-08
       - ELBSecurityPolicy-FS-1-2-2019-08
       - ELBSecurityPolicy-FS-1-1-2019-08
-      - ELBSecurityPolicy-2016-08
-    Default: ELBSecurityPolicy-TLS13-1-2-2021-06
+      - ELBSecurityPolicy-FS-2018-06
+      - ELBSecurityPolicy-TLS13-1-3-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-3-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Res-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-Res-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Ext2-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-Ext2-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Ext1-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-Ext1-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Ext0-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-Ext0-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-1-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-0-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-0-FIPS-PQ-2025-09
+    Default: ELBSecurityPolicy-TLS13-1-2-PQ-2025-09
   albRedirectHTTPtoHTTPS:
     Type: String
     AllowedValues:
@@ -374,7 +395,7 @@ Parameters:
       - "php8.4"
       - "php8.5"
       - "none"
-    Default: "php8.4"
+    Default: "php8.5"
   s3BucketName:
     Type: String
     Description: "https://console.aws.amazon.com/s3/buckets"
@@ -772,6 +793,9 @@ Parameters:
     Default: Etc/UTC
   deleteAfterDays:
     Type: Number
+    # Description: Number of days after creation that a recovery point (backup) is deleted
+    MinValue: 1
+    MaxValue: 36500
     Default: 35
 
   installDocker:
@@ -835,7 +859,6 @@ Conditions:
   hasR53Zone: !Equals [!Ref enableR53acmeSupport, "Yes"]
 
   installDCV: !Equals [!Ref installDCV, "Yes"]
-  noDCV: !Not [!Condition installDCV]
   installWebmin: !Equals [!Ref installWebmin, "Yes"]
 
   createBackup: !Equals [!Ref enableBackup, "Yes"]
@@ -1485,6 +1508,7 @@ Resources:
                 [Unit]
                 Description=Create DCV virtual session
                 After=default.target network.target
+                Requires=dcvserver.service
 
                 [Service]
                 ExecStart=/opt/dcv/dcv-virtual-session.sh
@@ -1661,7 +1685,7 @@ Resources:
                   fi
 
                   IP_ADDR=$(curl -s checkip.amazonaws.com)
-                  certbot certonly -n --agree-tos --preferred-profile shortlived --webroot --webroot-path $WEB_ROOT --ip-address $IP_ADDR
+                  certbot certonly -n --agree-tos --preferred-profile shortlived --key-type ecdsa --elliptic-curve secp384r1 --webroot --webroot-path $WEB_ROOT --ip-address $IP_ADDR
 
                   if [ -d "/etc/letsencrypt/live/$IP_ADDR/" ]; then
                     # Update web server cert
@@ -1972,11 +1996,13 @@ Resources:
                 # QUIC: https://docs.aws.amazon.com/dcv/latest/adminguide/enable-quic.html
                 cp /etc/dcv/dcv.conf /etc/dcv/dcv.conf."`date +"%Y-%m-%d"`"
                 sed -i "s/^#enable-quic-frontend=true/enable-quic-frontend=true/g" /etc/dcv/dcv.conf
+                # User
+                DCVUSER=ubuntu
 
                 # Higher web client max resolution: https://docs.aws.amazon.com/dcv/latest/adminguide/config-param-ref.html
                 sed -i "/^\[display/a web-client-max-head-resolution=(4096, 2160)" /etc/dcv/dcv.conf
                 # Console session support
-                sed -i "/^\[session-management\/automatic-console-session/a owner=\"ubuntu\"\nstorage-root=\"%home%\"" /etc/dcv/dcv.conf
+                sed -i "/^\[session-management\/automatic-console-session/a owner=\"$DCVUSER\"\nstorage-root=\"%home%\"" /etc/dcv/dcv.conf
 
                 # Disable reporting : https://wiki.ubuntu.com/Apport
                 sed -i "s/enabled=1/enabled=0/g" /etc/default/apport
@@ -2961,7 +2987,7 @@ Resources:
         HttpVersion: http2and3
         ViewerCertificate:
           CloudFrontDefaultCertificate: true
-          MinimumProtocolVersion: TLSv1.2_2025
+          MinimumProtocolVersion: TLSv1.3_2025
         DefaultCacheBehavior:
           AllowedMethods: !Split [",", "GET,HEAD,OPTIONS,PUT,PATCH,POST,DELETE"]
           CachedMethods:
@@ -2969,7 +2995,7 @@ Resources:
             - "GET"
           Compress: true
           CachePolicyId: "4cc15a8a-d715-48a4-82b8-cc0b614638fe"
-          OriginRequestPolicyId: "216adef6-5c7f-47e4-b989-5492eafa07d3"
+          OriginRequestPolicyId: "b689b0a8-53d0-40ab-baf2-68738e2966ac"
           ResponseHeadersPolicyId: "67f7725c-6f97-4210-82d7-5512b31e9d03"
           TargetOriginId: !If [createALB, !GetAtt alb.LoadBalancerName, !Ref ec2Instance]
           ViewerProtocolPolicy: "redirect-to-https"

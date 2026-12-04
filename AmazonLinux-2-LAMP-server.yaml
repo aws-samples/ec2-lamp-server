@@ -260,32 +260,53 @@ Parameters:
     Type: String
     Description: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html"
     AllowedValues:
-      - ELBSecurityPolicy-TLS13-1-3-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-3-CNSA2-INTEROP1-FIPS-PQ-2026-07
+      - ELBSecurityPolicy-TLS13-1-2-CNSA2-INTEROP2-FIPS-PQ-2026-07
+      - ELBSecurityPolicy-TLS13-1-3-RFC9151-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-RFC9151-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-Ext0-RFC9151-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-RFC9151-INTEROP1-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-RFC9151-INTEROP2-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-RFC9151-INTEROP3-FIPS-2023-07
+      - ELBSecurityPolicy-TLS13-1-2-RFC9151-INTEROP4-FIPS-2023-07
       - ELBSecurityPolicy-TLS13-1-3-2021-06
-      - ELBSecurityPolicy-TLS13-1-2-Res-FIPS-2023-04
-      - ELBSecurityPolicy-TLS13-1-2-Res-2021-06
-      - ELBSecurityPolicy-TLS13-1-2-FIPS-2023-04
-      - ELBSecurityPolicy-TLS13-1-2-Ext2-FIPS-2023-04
-      - ELBSecurityPolicy-TLS13-1-2-Ext2-2021-06
-      - ELBSecurityPolicy-TLS13-1-2-Ext1-FIPS-2023-04
-      - ELBSecurityPolicy-TLS13-1-2-Ext1-2021-06
-      - ELBSecurityPolicy-TLS13-1-2-Ext0-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-3-PQ-2025-09
       - ELBSecurityPolicy-TLS13-1-2-2021-06
-      - ELBSecurityPolicy-TLS13-1-1-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Res-2021-06
+      - ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Ext2-2021-06
+      - ELBSecurityPolicy-TLS13-1-2-Ext2-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Ext1-2021-06
+      - ELBSecurityPolicy-TLS13-1-2-Ext1-PQ-2025-09
       - ELBSecurityPolicy-TLS13-1-1-2021-06
-      - ELBSecurityPolicy-TLS13-1-0-FIPS-2023-04
       - ELBSecurityPolicy-TLS13-1-0-2021-06
+      - ELBSecurityPolicy-TLS13-1-0-PQ-2025-09
       - ELBSecurityPolicy-TLS-1-2-Ext-2018-06
       - ELBSecurityPolicy-TLS-1-2-2017-01
       - ELBSecurityPolicy-TLS-1-1-2017-01
-      - ELBSecurityPolicy-TLS-1-0-2015-04
-      - ELBSecurityPolicy-FS-2018-06
+      - ELBSecurityPolicy-2016-08
       - ELBSecurityPolicy-FS-1-2-Res-2020-10
       - ELBSecurityPolicy-FS-1-2-Res-2019-08
       - ELBSecurityPolicy-FS-1-2-2019-08
       - ELBSecurityPolicy-FS-1-1-2019-08
-      - ELBSecurityPolicy-2016-08
-    Default: ELBSecurityPolicy-TLS13-1-2-2021-06
+      - ELBSecurityPolicy-FS-2018-06
+      - ELBSecurityPolicy-TLS13-1-3-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-3-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Res-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-Res-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Ext2-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-Ext2-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Ext1-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-Ext1-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-2-Ext0-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-2-Ext0-FIPS-PQ-2025-09
+      - ELBSecurityPolicy-TLS13-1-1-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-0-FIPS-2023-04
+      - ELBSecurityPolicy-TLS13-1-0-FIPS-PQ-2025-09
+    Default: ELBSecurityPolicy-TLS13-1-2-PQ-2025-09
   albRedirectHTTPtoHTTPS:
     Type: String
     AllowedValues:
@@ -751,6 +772,9 @@ Parameters:
     Default: Etc/UTC
   deleteAfterDays:
     Type: Number
+    # Description: Number of days after creation that a recovery point (backup) is deleted
+    MinValue: 1
+    MaxValue: 36500
     Default: 35
 
   installDocker:
@@ -1413,6 +1437,7 @@ Resources:
                 [Unit]
                 Description=Create DCV virtual session
                 After=default.target network.target
+                Requires=dcvserver.service
 
                 [Service]
                 ExecStart=/opt/dcv/dcv-virtual-session.sh
@@ -1440,7 +1465,7 @@ Resources:
                   done < /opt/dcv/dcv-users.txt
                   sleep 2
                 done
-              mode: "000744"
+              mode: "000740"
               owner: "root"
               group: "root"
             "/opt/dcv/dcv-users.txt":
@@ -2133,6 +2158,7 @@ Resources:
             Encrypted: true
       MetadataOptions:
         HttpTokens: required
+      PropagateTagsToVolumeOnCreation: true
       UserData:
         Fn::Base64: !Sub |
           #!/bin/bash
@@ -2506,7 +2532,7 @@ Resources:
         HttpVersion: http2and3
         ViewerCertificate:
           CloudFrontDefaultCertificate: true
-          MinimumProtocolVersion: TLSv1.2_2025
+          MinimumProtocolVersion: TLSv1.3_2025
         DefaultCacheBehavior:
           AllowedMethods: !Split [",", "GET,HEAD,OPTIONS,PUT,PATCH,POST,DELETE"]
           CachedMethods:
