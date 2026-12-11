@@ -79,6 +79,12 @@ Metadata:
           - enableCloudFront
           - originType
       - Label:
+          default: "Custom CloudFront Certificate and Domain Names (CNAMEs)"
+        Parameters:
+          - cfCertificateArn
+          - cfMinimumProtocolVersion
+          - cfAliases
+      - Label:
           default: AWS Backup
         Parameters:
           - enableBackup
@@ -167,6 +173,13 @@ Metadata:
         default: "Create Amazon CloudFront distribution"
       originType:
         default: "CloudFront origin type"
+
+      cfCertificateArn:
+        default: Custom SSL/TLS certificate in us-east-1 Region ARN
+      cfMinimumProtocolVersion:
+        default: Minimum viewer SSL/TLS protocol version
+      cfAliases:
+        default: Custom domain names (CNAMEs) separated by commas
 
 Parameters:
   processorArchitecture:
@@ -800,12 +813,42 @@ Parameters:
       - "VPC Origin"
     Default: "Custom Origin"
 
+  cfCertificateArn:
+    Type: String
+    Description: https://us-east-1.console.aws.amazon.com/acm/certificates/list?region=us-east-1# ( aws acm list-certificates --region us-east-1 )
+
+  cfMinimumProtocolVersion:
+    Type: String
+    Description: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/secure-connections-supported-viewer-protocols-ciphers.html
+    AllowedValues:
+      - "TLSv1.3_2025"
+      - "TLSv1.2_2025"
+      - "TLSv1.2_2021"
+      - "TLSv1.2_2019"
+      - "TLSv1.2_2018"
+      - "TLSv1_2016"
+      - "TLSv1"
+      - "SSLv3"
+    Default: "TLSv1.3_2025"
+  cfAliases:
+    Type: String
+    Description: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/CNAMEs.html
+    Default: ""
+
+Rules:
+  cfAliasesRequireCertificate:
+    RuleCondition: !Not [!Equals [!Ref cfAliases, ""]]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref cfCertificateArn, ""]]
+        AssertDescription: A custom certificate ARN is required when custom domain names (cfAliases) are specified
+
 Conditions:
   useARM64: !Equals [!Ref processorArchitecture, "Graviton (arm64)"]
 
   displayPublicIP: !Equals [!Ref displayPublicIP, "Yes"]
   useElasticIP: !And [!Condition displayPublicIP, !Equals [!Ref assignStaticIP, "Yes"]]
   enableProtection: !Equals [!Ref ec2TerminationProtection, "Yes"]
+  isUsEast1: !Equals [!Ref AWS::Region, us-east-1]
 
   hasEIC: !Not [!Equals [!FindInMap [EICprefixMap, !Ref AWS::Region, IpPrefix, {DefaultValue: 127.0.0.1/32}], 127.0.0.1/32]]
   createSgEIC: !And [!Condition hasEIC, !Condition displayPublicIP]
@@ -823,6 +866,9 @@ Conditions:
 
   createCloudFront: !Equals [!Ref enableCloudFront, "Yes"]
   cfVPCOrigin: !And [!Condition createCloudFront, !Equals [!Ref originType, "VPC Origin"]]
+
+  hasCfCertificate: !Not [!Equals [!Ref cfCertificateArn, ""]]
+  hasCfAliases: !Not [!Equals [!Ref cfAliases, ""]]
 
   createALB: !Equals [!Ref enableALB, "Yes"]
   albAllowIPv4: !Or [!Equals [!Ref albIpAddressType, "IPv4"], !Equals [!Ref albIpAddressType, "IPv4-and-IPv6"]]
@@ -2509,7 +2555,6 @@ Resources:
   cfDistribution:
     Type: AWS::CloudFront::Distribution
     Condition: createCloudFront
-    DependsOn: ec2Instance
     Properties:
       DistributionConfig:
         Origins:
@@ -2519,7 +2564,16 @@ Resources:
               Id: !If [createALB, !GetAtt alb.LoadBalancerName, !Ref ec2Instance]
               VpcOriginConfig:
                 VpcOriginId: !GetAtt cfVpcOrigin.Id
-            - DomainName: !If [createALB, !GetAtt alb.DNSName, !GetAtt ec2Instance.PublicDnsName]
+            - DomainName: !If
+                - createALB
+                - !GetAtt alb.DNSName
+                - !If
+                  - useElasticIP
+                  - !Sub
+                    - "ec2-${ipDashed}.${computeDomain}.${AWS::URLSuffix}"
+                    - ipDashed: !Join ["-", !Split [".", !Ref elasticIP]]
+                      computeDomain: !If [isUsEast1, compute-1, !Sub "${AWS::Region}.compute"]
+                  - !GetAtt ec2Instance.PublicDnsName
               Id: !If [createALB, !GetAtt alb.LoadBalancerName, !Ref ec2Instance]
               CustomOriginConfig:
                 OriginProtocolPolicy: http-only
@@ -2530,9 +2584,16 @@ Resources:
           - "${AWS::StackName}-${UID}"
           - UID: !Select [3, !Split ["-", !Select [2, !Split ["/", !Ref AWS::StackId]]]]
         HttpVersion: http2and3
-        ViewerCertificate:
-          CloudFrontDefaultCertificate: true
-          MinimumProtocolVersion: TLSv1.3_2025
+        ViewerCertificate: !If
+          - hasCfCertificate
+          - AcmCertificateArn: !Ref cfCertificateArn
+            MinimumProtocolVersion: !Ref cfMinimumProtocolVersion
+            SslSupportMethod: "sni-only"
+          - CloudFrontDefaultCertificate: true
+        Aliases: !If
+          - hasCfAliases
+          - !Split [",", !Ref cfAliases]
+          - !Ref AWS::NoValue
         DefaultCacheBehavior:
           AllowedMethods: !Split [",", "GET,HEAD,OPTIONS,PUT,PATCH,POST,DELETE"]
           CachedMethods:
